@@ -61,7 +61,6 @@ function paintGauge(gauge, pct, detail) {
   }
   gauge.querySelector('.value').textContent = pct ?? '–';
   gauge.querySelector('.detail').textContent = detail;
-  gauge.title = detail; // the smallest layouts hide the line below the arc
   gauge.classList.toggle('empty', pct === null);
   gauge.setAttribute('aria-valuenow', pct ?? 0);
   gauge.setAttribute('aria-valuetext', pct === null ? detail : `${pct}%, ${detail}`);

@@ -1,15 +1,28 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use serde::Deserialize;
 use serde_json::Value;
 use std::time::Duration;
 
-fn status_url(host: &str, port: u16) -> Option<String> {
-    let valid = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
-    (!host.is_empty() && port > 0 && host.chars().all(valid))
-        .then(|| format!("http://{host}:{port}/status"))
+/// The only paths the page can ask for.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Endpoint {
+    Status,
+    Ollama,
 }
 
-fn fetch_status(url: &str) -> Result<Value, String> {
+fn agent_url(host: &str, port: u16, endpoint: Endpoint) -> Option<String> {
+    let path = match endpoint {
+        Endpoint::Status => "status",
+        Endpoint::Ollama => "ollama",
+    };
+    let valid = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
+    (!host.is_empty() && port > 0 && host.chars().all(valid))
+        .then(|| format!("http://{host}:{port}/{path}"))
+}
+
+fn fetch(url: &str) -> Result<Value, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(5)))
         .max_redirects(0)
@@ -29,16 +42,16 @@ fn fetch_status(url: &str) -> Result<Value, String> {
 /// Reads the agent from here rather than from the page: a WebView refuses plain
 /// HTTP requests on some platforms, and the agents only speak HTTP.
 #[tauri::command]
-async fn gpu_status(host: String, port: u16) -> Result<Value, String> {
-    let url = status_url(&host, port).ok_or("Invalid address")?;
-    tauri::async_runtime::spawn_blocking(move || fetch_status(&url))
+async fn read_agent(host: String, port: u16, endpoint: Endpoint) -> Result<Value, String> {
+    let url = agent_url(&host, port, endpoint).ok_or("Invalid address")?;
+    tauri::async_runtime::spawn_blocking(move || fetch(&url))
         .await
         .map_err(|err| err.to_string())?
 }
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![gpu_status])
+        .invoke_handler(tauri::generate_handler![read_agent])
         .run(tauri::generate_context!())
         .expect("could not start the application");
 }
@@ -56,26 +69,27 @@ mod tests {
             let _ = socket.read(&mut [0; 1024]);
             socket.write_all(reply.as_bytes()).unwrap();
         });
-        status_url("127.0.0.1", port).unwrap()
+        agent_url("127.0.0.1", port, Endpoint::Status).unwrap()
     }
 
     #[test]
     fn only_plain_hosts_make_a_url() {
-        assert_eq!(status_url("10.0.0.2", 3001).unwrap(), "http://10.0.0.2:3001/status");
+        let url = |host, port| agent_url(host, port, Endpoint::Ollama);
+        assert_eq!(url("10.0.0.2", 3001).unwrap(), "http://10.0.0.2:3001/ollama");
         for host in ["", "a/b", "a@b", "a:1", "a b", "a?b", "a#b"] {
-            assert!(status_url(host, 3001).is_none(), "{host}");
+            assert!(url(host, 3001).is_none(), "{host}");
         }
-        assert!(status_url("host", 0).is_none());
+        assert!(url("host", 0).is_none());
     }
 
     #[test]
     fn reads_the_agent_and_names_failures() {
         let ok = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 14\r\n\r\n[{\"name\":\"x\"}]");
-        assert_eq!(fetch_status(&ok).unwrap()[0]["name"], "x");
+        assert_eq!(fetch(&ok).unwrap()[0]["name"], "x");
         let failed = serve_once("HTTP/1.1 500 Oops\r\nContent-Length: 0\r\n\r\n");
-        assert_eq!(fetch_status(&failed).unwrap_err(), "Agent error 500");
+        assert_eq!(fetch(&failed).unwrap_err(), "Agent error 500");
         let garbage = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi");
-        assert_eq!(fetch_status(&garbage).unwrap_err(), "Invalid response");
-        assert_eq!(fetch_status("http://127.0.0.1:1/status").unwrap_err(), "unreachable");
+        assert_eq!(fetch(&garbage).unwrap_err(), "Invalid response");
+        assert_eq!(fetch("http://127.0.0.1:1/status").unwrap_err(), "unreachable");
     }
 }

@@ -51,11 +51,14 @@ export function powerText({ used, total }) {
   return total === null ? `${Math.round(used)} W` : `${Math.round(used)} / ${Math.round(total)} W`;
 }
 
-// "192.168.1.5" + "3001" -> status URL, or null when they do not form one.
-export function statusUrl(host, port) {
+// Names of the models Ollama has loaded; empty when none, or when the agent cannot tell.
+export const modelNames = (data) => (Array.isArray(data?.models) ? data.models.join(', ') : '');
+
+// "192.168.1.5" + "3001" -> agent URL, or null when they do not form one.
+export function agentUrl(host, port) {
   const h = host.trim();
   const p = Number(port);
   if (!/^[a-z0-9.-]+$/i.test(h) || !Number.isInteger(p) || p < 1 || p > 65535) return null;
-  const url = `http://${h}:${p}/status`;
+  const url = `http://${h}:${p}`;
   return URL.canParse(url) ? url : null;
 }

@@ -71,7 +71,9 @@ input:hover, select:hover, button:hover { border-color: var(--line-hover); }
 }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 header select { margin-left: 6px; }
-#status { flex: 1 1 160px; display: flex; align-items: center; gap: 10px; }
+#status { display: flex; align-items: center; gap: 10px; }
+#model { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#model:not(:empty) { min-width: 90px; }
 #status::before {
   content: '';
   flex: none;

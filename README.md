@@ -17,6 +17,7 @@ A small, real-time monitor for NVIDIA GPUs: usage, memory and power of a remote 
 - Customizable refresh rate (1–10 seconds)
 - One color per metric (blue for GPU, teal for memory, violet for power), with the top of each arc lighting up orange above 70% and red above 90%
 - One card per GPU, for machines with several
+- Name of the model Ollama has loaded, next to the server address (only while one is loaded)
 - Lightweight: about 5 MB installed and 90 MB of memory on macOS; polling pauses while the window is hidden
 - Configurable server connection settings, remembered between sessions
 - Desktop application built on Tauri, which uses the system WebView (tested on macOS; Linux and Windows builds are configured but untested)
@@ -25,7 +26,7 @@ A small, real-time monitor for NVIDIA GPUs: usage, memory and power of a remote 
 
 - Node.js 18 or higher
 - [Rust](https://rustup.rs) and the [Tauri system dependencies](https://v2.tauri.app/start/prerequisites/) (desktop app only)
-- Python 3.6 or higher (for the agent)
+- Python 3.7 or higher (for the agent)
 - NVIDIA GPU with updated drivers
 - `nvidia-smi` command available on the server machine
 
@@ -77,14 +78,25 @@ The app is signed ad hoc, not notarized, so on another Mac you have to allow it 
 
 ### Server Agent
 
-1. Copy the `agente.py` file to the machine with the NVIDIA GPU.
+1. Copy `agente.py` to the machine with the NVIDIA GPU. It is a single script with no dependencies beyond Python:
+   ```bash
+   scp agente.py user@server:
+   ```
 
-2. Run the agent:
+2. Run it on that machine:
    ```bash
    python3 agente.py
    ```
 
 By default, the agent runs on port 3001. You can modify this in the agent script if needed.
+
+If the old compiled agent already runs as a systemd service from `/opt/4rji/bin/nv-agent`, put the script in its place and restart the service; the unit file does not change:
+
+```bash
+sudo install -m 755 agente.py /opt/4rji/bin/nv-agent
+sudo systemctl restart nvidia
+curl localhost:3001/ollama
+```
 
 ## Usage
 
@@ -121,7 +133,7 @@ By default, the agent runs on port 3001. You can modify this in the agent script
 
 ## Agent Details
 
-For easy deployment, use the agents in the releases. Available for Linux and Windows (I don't have a Windows computer so I haven't tried it, but you can use the Python agent too).
+Use `agente.py`. The compiled agents in the [releases](https://github.com/4rji/nvidia-smi/releases/tag/agents) (`nv-agent` for Linux and `nv-agent.exe` for Windows) are the first version: they still work with the app, but they do not report the Ollama model.
 
 The `agente.py` script runs on the machine with the NVIDIA GPU and provides the following functionality:
 
@@ -137,6 +149,10 @@ The `agente.py` script runs on the machine with the NVIDIA GPU and provides the 
     "power": "42.95W / 240.00W"
   }]
   ```
+- Creates a second endpoint at `/ollama` with the models Ollama has loaded in memory. The agent asks Ollama on the same machine, so Ollama does not have to be exposed to the network:
+  ```json
+  {"models": ["llama3.1:8b"]}
+  ```
 
 <img width="744" alt="Image" src="https://github.com/user-attachments/assets/6e66daa5-f7cf-4d64-afeb-28e1b4b6c0f4" />
 
@@ -146,6 +162,7 @@ The default configuration in `agente.py`:
 
 - Host: `0.0.0.0` (accessible from any IP)  
 - Port: `3001`  
+- Ollama: `http://127.0.0.1:11434` (change it with the `OLLAMA_URL` environment variable)  
 
 To modify these settings, edit the corresponding values in `agente.py`. The refresh rate is chosen in the app: the agent runs `nvidia-smi` once per request.
 

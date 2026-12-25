@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { litDashes, memoryText, parseGpu, percent, powerText, statusUrl } from '../src/gpu.js';
+import { agentUrl, litDashes, memoryText, modelNames, parseGpu, percent, powerText } from '../src/gpu.js';
 
 test('parses the agent payload', () => {
   const gpu = parseGpu({ name: 'RTX 3070', utilization: '43%', memory: '4096MiB / 8192MiB', power: '42.95W / 240.00W' });
@@ -29,9 +29,14 @@ test('lights ticks in proportion, zone by zone', () => {
   assert.equal(litDashes(75, 'warm'), '0 250 6 4 6 999');
 });
 
+test('names the models loaded in Ollama', () => {
+  assert.equal(modelNames({ models: ['llama3.1:8b', 'qwen3:4b'] }), 'llama3.1:8b, qwen3:4b');
+  for (const nothing of [{ models: [] }, null, {}, [{ name: 'a GPU' }]]) assert.equal(modelNames(nothing), '');
+});
+
 test('validates the server address', () => {
-  assert.equal(statusUrl(' 192.168.1.5 ', '3001'), 'http://192.168.1.5:3001/status');
+  assert.equal(agentUrl(' 192.168.1.5 ', '3001'), 'http://192.168.1.5:3001');
   for (const [h, p] of [['', '3001'], ['a b', '1'], ['x/y', '1'], ['999.1.1.1', '80'], ['host', '0'], ['host', '70000'], ['host', '']]) {
-    assert.equal(statusUrl(h, p), null, `${h}:${p}`);
+    assert.equal(agentUrl(h, p), null, `${h}:${p}`);
   }
 });

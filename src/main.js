@@ -1,11 +1,12 @@
 import './style.css';
 import { readAgent } from './agent.js';
-import { litDashes, loadText, memoryText, parseGpu, percent, powerText, statusUrl } from './gpu.js';
+import { agentUrl, litDashes, loadText, memoryText, modelNames, parseGpu, percent, powerText } from './gpu.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('connect');
 const monitor = $('monitor');
 const cards = $('cards');
+const model = $('model');
 const status = $('status');
 const interval = $('interval');
 const { host: hostInput, port: portInput } = form.elements;
@@ -76,6 +77,11 @@ function render(gpus) {
   });
 }
 
+function showModel(names) {
+  model.textContent = names;
+  model.title = names && `Loaded in Ollama: ${names}`;
+}
+
 function stop() {
   clearTimeout(timer);
   request++;
@@ -86,8 +92,11 @@ async function poll() {
   if (!url || document.hidden) return;
   const current = request;
   const { host } = new URL(url);
+  readAgent(url, 'ollama').then(modelNames).catch(() => '').then((names) => {
+    if (request === current) showModel(names);
+  });
   try {
-    const data = await readAgent(url);
+    const data = await readAgent(url, 'status');
     if (request !== current) return;
     if (!Array.isArray(data) || !data.length) throw new Error('No GPU reported');
     render(data.map(parseGpu));
@@ -108,11 +117,12 @@ function show(connected) {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  url = statusUrl(hostInput.value, portInput.value);
+  url = agentUrl(hostInput.value, portInput.value);
   $('form-error').textContent = url ? '' : 'Enter a valid IP or hostname and a port from 1 to 65535.';
   if (!url) return;
   saveSettings();
   cards.replaceChildren();
+  showModel('');
   setStatus('wait', 'Connecting…');
   show(true);
   poll();

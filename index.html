@@ -22,8 +22,8 @@
     <header>
       <span id="status" role="status"></span>
       <span id="model" class="muted"></span>
-      <label class="muted">Every
-        <select id="interval">
+      <label class="muted"><span class="wide">Every</span>
+        <select id="interval" aria-label="Refresh every">
           <option value="1">1 s</option>
           <option value="2">2 s</option>
           <option value="4" selected>4 s</option>
@@ -31,7 +31,10 @@
           <option value="10">10 s</option>
         </select>
       </label>
-      <button id="disconnect" type="button">Disconnect</button>
+      <button id="disconnect" type="button" title="Disconnect" aria-label="Disconnect">
+        <span class="wide">Disconnect</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" /></svg>
+      </button>
     </header>
     <div id="cards"></div>
   </main>

@@ -15,8 +15,8 @@
         "title": "GPU Monitor",
         "width": 760,
         "height": 480,
-        "minWidth": 360,
-        "minHeight": 420,
+        "minWidth": 220,
+        "minHeight": 180,
         "theme": "Dark",
         "backgroundColor": "#0b0d0e"
       }

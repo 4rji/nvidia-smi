@@ -17,6 +17,7 @@ A small, real-time monitor for NVIDIA GPUs: usage, memory and power of a remote 
 - Customizable refresh rate (1–10 seconds)
 - One color per metric (blue for GPU, teal for memory, violet for power), with the top of each arc lighting up orange above 70% and red above 90%
 - One card per GPU, for machines with several
+- Adapts to the window, down to 220×180: the gauges shrink with it, stack in a vertical window, and the controls turn into icons and then disappear
 - Name of the model Ollama has loaded, next to the server address (only while one is loaded)
 - Lightweight: about 5 MB installed and 90 MB of memory on macOS; polling pauses while the window is hidden
 - Configurable server connection settings, remembered between sessions

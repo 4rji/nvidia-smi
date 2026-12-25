@@ -60,49 +60,83 @@ input:hover, select:hover, button:hover { border-color: var(--line-hover); }
 .fields input { width: 100%; font-size: 15px; }
 #form-error { min-height: 24px; color: var(--error); font-size: 13px; }
 
+/* The monitor always fits the window: the cards share the height left by the header. */
 #monitor {
+  --gap: clamp(8px, 4vmin, 20px);
   width: 100%;
   max-width: 1080px;
+  height: 100vh;
   margin: 0 auto;
-  padding: 20px;
+  padding: var(--gap);
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 20px;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: var(--gap);
 }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+header { display: flex; align-items: center; gap: 4px 12px; }
+header label { flex: none; margin-left: auto; }
 header select { margin-left: 6px; }
-#status { display: flex; align-items: center; gap: 10px; }
-#model { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#model:not(:empty) { min-width: 90px; }
+#status, #model { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#model { flex: 1 1 0; } /* only the space the address leaves */
+#model:empty { display: none; }
 #status::before {
   content: '';
-  flex: none;
+  display: inline-block;
   width: 8px;
   height: 8px;
+  margin-right: 10px;
   border-radius: 50%;
   background: var(--muted);
+  vertical-align: 1px;
 }
 #status[data-state='ok']::before { background: var(--accent); }
 #status[data-state='error'] { color: var(--error); }
 #status[data-state='error']::before { background: var(--error); }
+#disconnect { flex: none; }
+#disconnect svg {
+  display: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-#cards { display: grid; gap: 16px; align-content: center; }
+#cards { display: grid; grid-auto-rows: minmax(min(130px, 100%), 1fr); gap: var(--gap); overflow-y: auto; }
 .stale #cards { opacity: 0.4; }
 .card {
-  padding: 24px;
+  --title: clamp(12px, 4vmin, 16px);
+  --small: clamp(10px, 3.4vmin, 14px);
+  container-type: size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(8px, 4vmin, 24px);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: clamp(10px, 4vmin, 18px);
   background: var(--surface);
 }
-
-/* Segmented 270° arc: each zone's path draws its share of the lit dashes. */
-.gauges {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 20px;
-  margin-top: 16px;
+.card h2 {
+  overflow: hidden;
+  font-size: var(--title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.gauge { position: relative; width: 100%; max-width: 190px; margin: 0 auto; text-align: center; }
+
+/* Segmented 270° arc: each zone's path draws its share of the lit dashes.
+   --size is the largest gauge that fits the card (cqw/cqh), and everything in it scales along. */
+.gauges {
+  --space: clamp(6px, 4cqmin, 20px);
+  --title-line: calc(var(--title) * 1.5);
+  --detail-line: calc(var(--small) * 1.5);
+  --free: calc(100cqh - var(--title-line) - var(--space));
+  --size: clamp(44px, min((100cqw - 2 * var(--space)) / 3, var(--free) - var(--detail-line)), 320px);
+  display: grid;
+  grid-template-columns: repeat(3, var(--size));
+  gap: var(--space);
+  place-content: center space-evenly;
+}
+.gauge { position: relative; width: var(--size); text-align: center; }
 .gauge svg { display: block; width: 100%; }
 .gauge path { fill: none; stroke-width: 9; }
 .track { stroke: var(--track); stroke-dasharray: 6 4; }
@@ -115,13 +149,79 @@ header select { margin-left: 6px; }
 [data-metric='power'] { --own: var(--power); }
 .reading { position: absolute; inset: 0 0 auto; aspect-ratio: 1; display: grid; place-content: center; }
 .number {
-  font-size: 42px;
+  font-size: calc(var(--size) * 0.22);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.unit { margin-left: 2px; color: var(--muted); font-size: 18px; letter-spacing: 0; }
+.unit { margin-left: 2px; color: var(--muted); font-size: 0.43em; letter-spacing: 0; }
 .empty .unit { display: none; }
-.label { margin-top: 6px; color: var(--own); font-size: 13px; font-weight: 500; }
-.detail { margin-top: -14px; font-variant-numeric: tabular-nums; }
+.label {
+  margin-top: calc(var(--size) * 0.03);
+  color: var(--own);
+  font-size: clamp(8px, var(--size) * 0.07, 18px);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.detail {
+  margin-top: calc(var(--size) * -0.074);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tall card: gauges in a column. */
+@container (aspect-ratio < 4/5) {
+  .gauges {
+    --size: clamp(44px, min(100cqw, (var(--free) - 2 * var(--space)) / 3 - var(--detail-line)), 320px);
+    grid-template-columns: var(--size);
+    place-content: space-evenly center;
+  }
+}
+/* Little room for the text around the arcs. */
+@container (aspect-ratio >= 4/5) and (width < 270px) {
+  .gauges { --small: 10px; }
+}
+@container (aspect-ratio >= 4/5) and (width < 240px) {
+  .gauges { --detail-line: 0px; }
+  .detail { display: none; }
+}
+@container (height < 120px) {
+  .card h2 { display: none; }
+  .gauges { --free: 100cqh; grid-row: 1 / -1; }
+}
+
+/* Large window: no need for a card much taller than its gauges. */
+@media (orientation: landscape) {
+  .card { align-self: center; height: 100%; max-height: 460px; }
+}
+/* Small window: compact controls, Disconnect becomes an icon. */
+@media (max-width: 560px), (max-height: 340px) {
+  .wide { display: none; }
+  header select, header button { height: 28px; padding: 0 6px; border-radius: 8px; font-size: 12px; }
+  header select { margin-left: 0; }
+  header { gap: 4px 8px; font-size: 13px; }
+  #disconnect { display: grid; place-content: center; width: 28px; }
+  #disconnect svg { display: block; }
+}
+/* Vertical window: the model gets its own line below the address. */
+@media (orientation: portrait), (max-width: 480px) and (min-height: 300px) {
+  header { flex-wrap: wrap; }
+  #status { flex: 1; }
+  #model { order: 1; flex: 0 0 100%; }
+}
+/* Tiny window: only the readings. The controls are back when it grows. */
+@media (max-width: 240px), (max-height: 240px) {
+  header label, #disconnect { display: none; }
+  header { font-size: 11px; }
+}
+@media (max-width: 300px) {
+  .fields { grid-template-columns: 1fr 64px; gap: 8px; margin-top: 12px; }
+  .fields input { padding: 0 8px; font-size: 13px; }
+}
+@media (max-height: 280px) {
+  #connect .muted { display: none; }
+  .fields { margin-top: 4px; }
+  #form-error { min-height: 16px; line-height: 16px; }
+}

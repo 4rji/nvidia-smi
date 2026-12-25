@@ -2,11 +2,62 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>GPU Status</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>GPU Monitor</title>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.jsx"></script>
+  <form id="connect" novalidate>
+    <h1>GPU Monitor</h1>
+    <p class="muted">Connect to the machine running the agent.</p>
+    <div class="fields">
+      <label>Server <input name="host" value="192.168.44.34" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+      <label>Port <input name="port" value="3001" inputmode="numeric" autocomplete="off" /></label>
+    </div>
+    <p id="form-error" role="alert"></p>
+    <button class="primary">Connect</button>
+  </form>
+
+  <main id="monitor" hidden>
+    <header>
+      <span id="status" role="status"></span>
+      <label class="muted">Every
+        <select id="interval">
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+          <option value="4" selected>4 s</option>
+          <option value="6">6 s</option>
+          <option value="10">10 s</option>
+        </select>
+      </label>
+      <button id="disconnect" type="button">Disconnect</button>
+    </header>
+    <div id="cards"></div>
+  </main>
+
+  <template id="card">
+    <section class="card">
+      <h2></h2>
+      <div class="gauges"></div>
+    </section>
+  </template>
+
+  <template id="gauge">
+    <div class="gauge" role="meter" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="track" pathLength="356" d="M24.6 95.4A50 50 0 1 1 95.4 95.4" />
+        <path data-zone="own" pathLength="356" d="M24.6 95.4A50 50 0 1 1 95.4 95.4" />
+        <path data-zone="warm" pathLength="356" d="M24.6 95.4A50 50 0 1 1 95.4 95.4" />
+        <path data-zone="hot" pathLength="356" d="M24.6 95.4A50 50 0 1 1 95.4 95.4" />
+      </svg>
+      <div class="reading">
+        <span class="number"><span class="value"></span><span class="unit">%</span></span>
+        <span class="label"></span>
+      </div>
+      <div class="detail"></div>
+    </div>
+  </template>
+
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

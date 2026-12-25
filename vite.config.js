@@ -1,13 +1,7 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
-  base: './',
-  build: {
-    outDir: 'dist',
-    assetsDir: 'assets',
-    sourcemap: false,
-  },
+  base: './', // relative URLs: the build is opened from the app and from GitHub Pages
+  server: { port: 5173, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } }, // port used by tauri.conf.json
 })

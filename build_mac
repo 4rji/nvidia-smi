@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Crea la aplicación de macOS (.app, .dmg y .zip) en release/
+#
+#   ./build_mac              arquitectura de esta Mac
+#   ./build_mac arm64        Apple Silicon
+#   ./build_mac x64          Intel
+#   ./build_mac universal    ambas en una sola app
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  echo "Error: este script solo funciona en macOS." >&2
+  exit 1
+fi
+
+host="$(uname -m)"
+arch="${1:-$host}"
+case "$arch" in
+  arm64)      target=aarch64-apple-darwin ;;
+  x64|x86_64) target=x86_64-apple-darwin; arch=x64 ;;
+  universal)  target=universal-apple-darwin ;;
+  *) echo "Uso: ./build_mac [arm64|x64|universal]" >&2; exit 1 ;;
+esac
+
+for tool in npm cargo; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "Error: falta $tool (instala Node.js y Rust: https://rustup.rs)." >&2
+    exit 1
+  fi
+done
+
+# Compilar para otra arquitectura necesita su biblioteca estándar de Rust.
+libs="$(rustc --print sysroot)/lib/rustlib"
+case "$arch" in
+  universal) needed="aarch64-apple-darwin x86_64-apple-darwin" ;;
+  *)         needed="$target" ;;
+esac
+for t in $needed; do
+  if [[ ! -d "$libs/$t" ]]; then
+    echo "Error: Rust no tiene el destino $t." >&2
+    echo "Con rustup: rustup target add $t (el Rust de Homebrew solo compila para esta Mac)." >&2
+    exit 1
+  fi
+done
+
+if [[ ! -x node_modules/.bin/vite || ! -x node_modules/.bin/tauri ]]; then
+  echo "==> Instalando dependencias"
+  npm ci
+fi
+
+# Sin restos de compilaciones anteriores: así solo hay un .dmg que copiar.
+bundle="src-tauri/target/$target/release/bundle"
+rm -rf "$bundle"
+
+# CI=true evita que el .dmg necesite controlar el Finder. La firma es ad-hoc
+# (signingIdentity "-" en tauri.conf.json): sin ella Apple Silicon no abre la app.
+echo "==> Compilando y empaquetando para macOS ($arch)"
+CI=true npx --no-install tauri build --target "$target" --bundles app,dmg
+
+name="GPU Status App"
+out="release/mac-$arch"
+version="$(node -p 'require("./package.json").version')"
+
+echo "==> Copiando a release/"
+mkdir -p "$out"
+rm -rf "$out/$name.app"
+ditto "$bundle/macos/$name.app" "$out/$name.app"
+codesign --verify --deep --strict "$out/$name.app"
+cp "$bundle"/dmg/*.dmg "release/$name-$version-$arch.dmg"
+ditto -c -k --keepParent "$out/$name.app" "release/$name-$version-$arch-mac.zip"
+
+echo
+echo "Listo:"
+du -sh "$out/$name.app" "release/$name-$version-$arch.dmg" "release/$name-$version-$arch-mac.zip"

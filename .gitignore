@@ -42,10 +42,11 @@ Thumbs.db
 .env.test
 .env.production
 
-# Electron build artifacts
+# Desktop app build artifacts
 release/
 out/
-dist-electron/
+src-tauri/target/
+src-tauri/gen/
 
 # Coverage directory
 coverage/
@@ -60,3 +61,6 @@ coverage/
 
 # Debug files
 .debug/
+
+# Claude Code (local settings and skills)
+.claude/
